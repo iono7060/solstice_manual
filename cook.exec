@@ -1,0 +1,4 @@
+/* rexx */
+'makebuf'
+push 'y'
+'script solstice (opt(book4ps)'

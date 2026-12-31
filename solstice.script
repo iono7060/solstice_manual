@@ -1,0 +1,1605 @@
+:userdoc.
+:prolog.
+:docprof hyphen=yes justify=yes layout=1 tipage=center.
+:docprof toc='*5' style=cemb duplex=yes ldrdots=yes.
+:title stitle='Solstice Manual'.
+:library.A Next-Generation Emulator for AS/400 and System/3x:
+:topic.Solstice User's Manual
+:etitle.
+:docnum.5045-1030-99
+:partnum.5045-1030
+:filenum.Solstice
+:prtloc.Printed on Mars
+:date.December 29, 2026
+:author.Solstice Team
+.nameeps cmstype=eps pdsfull='wec.doc.eps'
+:eprolog.
+:frontm.
+:cover.
+:notices.
+For those seeking to use the Solstice AS/400 and System/38 emulator,
+this manual is for you! This has been written with the explicit goal
+that the reader is not an AS/400 veteran, so, this will be quite suitable for the new hobbyist!
+ 
+No generative AI (ChatGPT, Gemini, Claude, etc) was used in the
+production of this book.
+:enotices.
+:vnotice.
+:vnhd.First Edition, 2027
+:note.While this manual is intended to get you up and running with
+Solstice, it is no substitute for the IBM manuals for OS/400 and CPF.
+Make sure you read those!
+:coprnote.&copr. Solstice team, 2026
+:coprext.For corrections or comments, please email :pv.SOMEWHERE
+SOMEWHERE:epv.!
+:evnotice.
+:preface.Preface
+:p.:hp3.Solstice:ehp3. is an emulator that emulates the following
+systems:
+:ul.
+:li.System/38:
+:ul.
+:li.5381
+:eul.
+:li.AS/400 IPMI:
+:fn.:hp1.IPMI:ehp1. is the :hp5.CISC AS/400:ehp5. CPU that predates the
+PowerPC systems!
+:efn.
+:ul.
+:li.9402-A02
+:li.9402-D02
+:li.9402-F02
+:li.9402-F04
+:li.9404-B10
+:li.9404-200
+:eul.
+:li.PowerPC AS/400 systems:
+:ul.
+:li.9401-150
+:note.This is the default!
+:li.9402-400
+:eul.
+:eul.
+:p.Without further ado, let's get AS/400ing!
+:toc.
+:figlist.
+:tlist.
+:body.
+:h1.Building and Installing Solstice
+:p.Beware: we will go round up all the install media later in
+:hdref refid=inst.!
+:p.This section will cover building Solstice from the source.
+:h2 id=rust.Rust Toolchain Installation
+:p.Before we can actually run our emulated AS/400 or System/38, we need
+to actually install Solstice. Being written in :hp2.Rust,:ehp2. you
+will need to get a Rust compiler (specifically one from the
+:pv.stable:epv. branch). You have three options for doing this:
+:ol.
+:li.Rustup
+:p.This is probably the easiest option to get the latest version of the
+compiler, and is remarkably easy. Visit the following website:
+:xmp.https://rustup.rs/
+:exmp.
+:p.So long as the website is intact... you can go two different paths,
+depending on what OS you're running
+:ul.
+:li.Linux, FreeBSD, OpenBSD, or Mac OS X:
+:p.Paste the following string into your terminal, and follow the simple
+installation prompts:
+:xmp.a
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+:exmp.
+:p.Once done, you need to put the Rust compiler in your shell's
+:pk.$PATH:epk. variable:
+:xmp.export PATH=$PATH:&tilde./.cargo/bin
+:exmp.
+:li.Windows
+:p.You will see a variety of installer options on that website; simply
+pick the one that matches your machine (they have 32 and 64 bit x86 and
+ARM).
+:eul.
+:li.Getting it from your Linux distro or BSD release's package manager
+:p.This is likely to result in you having a slightly out-of-date Rust
+toolchain, but nothing that Solstice depends on absolutely
+:hp1.requires:ehp1. the latest toolchain.
+:li.Building Rust yourself
+:p.This is out of the scope of this document, but you can install LLVM
+from the source then build the Rust compiler from source (perhaps by
+using :pv.mrustc:epv. if you do not wish to cross-compile a bootstrap
+compiler).
+:eol.
+:h2.Additional Dependencies
+:p.In addition to the Rust toolchain, you should also install the
+following additional components for a complete Solstice install:
+:p.Linux/BSD/Mac OS X:
+:dl.
+:dthd.Component
+:ddhd.Justification
+:dt.:pk.git:epk.
+:dd.Necessary to download source repository; included in the XCode
+Command-line Tools for Mac users
+:fn.To invoke the installation of this, simply type :pk.gcc:epk. and
+follow the prompts!
+:efn.
+:dt.C Compiler
+:dd.Necessary to compile the underlying TLS library that the Meridian
+component of Solstice uses; GCC or Clang will work on UNIXes, otherwise
+you will need to install Visual Studio on Windows.
+:dt.TAP Driver
+:dd.Necessary only on Windows, this permits you to connect your
+emulated machines straight to the network through an Ethernet port on
+your computer; this is known colloquially as :hp5.bridged
+networking.:ehp5.
+:edl.
+:h3.Windows-specific Notes
+:p.Windows has two key caveats that you should be made aware of:
+:ol.
+:li.The C compiler that you install needs to follow the ABI of the Rust
+toolchain that you installed. If you installed the Rust compiler
+toolchain with the MSVC
+:fn.Microsoft Visual C++, i.e. :hp2.Visual Studio:ehp2.
+:efn.
+ABI, you will need to have MSVC installed to compile the Meridian
+interface; otherwise, you can install a different compiler: Mingw
+(specifically from :pv.msys2:epv.) works too.
+:li.The :pv.tun/tap:epv. driver on Windows can be easily attained by
+installing OpenVPN on Windows (or by installing it standalone). After
+you install that, you will see a new network card named
+:q.TAP-Windows:eq. (or :q.TAP-Windows6:eq. with the newest possible
+versions of the driver) in your list of network devices.
+:p.You can open the network device list by opening Run and typing
+:pk.ncpa.cpl:epk.!
+:p.You can install the driver standalone from here:
+:xmp.
+https://github.com/OpenVPN/tap-windows6
+:exmp.
+:eol.
+:h3.5250 Emulator
+:p.You will not get very far in the world of the AS/400 without a
+suitable 5250 terminal emulator, On real AS/400s, the :q.console
+terminal:eq. is provided by a twinax
+:fn.Twinax is a two-pinned coax interface seen in the AS/400 world to
+connect terminals and printers to AS/400s; the protocol spoken over the
+line is similar to the SNA protocol.
+:efn.
+terminal; naturally, Solstice emulates this. However, you will require
+a suitable terminal! Here are some options:
+:table cols='1i 1i *'.
+:thd.
+:c.Package
+:c.Free?
+:c.Is it good?
+:ethd.
+:row.
+:c.IBM PCOMM
+:c.No
+:c.Personal Communications is the gold standard 5250 emulator
+used in the commercial world, but it lacks support for graphics
+and many other key 5250 features; PCOMM is mainly a 3270
+emulator used to connect to IBM mainframes.
+:row.
+:c.IBM HoD
+:c.No
+:c.Host-on-Demand is written in Java, only runs with Oracle
+Java 1.8, and has some well-known issues... even still, it
+works everywhere Java works.
+:row.
+:c.:pv.em34xx:epv.
+:c.Yes
+:c.This is an emulator for the IBM 34xx series of terminals,
+and it uses the actual terminal ROMs. It is what the authors
+of Solstice used for most of the testing.
+:row.
+:c.:pv.tn5250:epv.
+:c.Yes
+:c.The most common one (since it runs on UNIX, Windows, and
+more), tn5250 lets you use your UNIX X terminal windows to
+drive an AS/400.
+:etable.
+:h2.Compiling Solstice
+:p.Now that you've installed all of the required dependencies, you can
+now download and build Solstice with ease:
+:xmp.git clone https://github.com/solstice-project/solstice.git
+cd solstice
+cd crates
+cargo build
+:exmp.
+:p.Inevitably, you will want to place the directory that contains the
+resultant :pv.solstice:epv. binary in a location such that you can
+access it easily. Either update your :pk.$PATH:epk. variable like you
+did back at the end of :hdref refid=rust.., or copy the binary
+elsewhere. Either way, the binary can be found in:
+:xmp.crates/target/debug
+:exmp.
+:note.This is relative to the top-level Solstice source directory.
+:h3.Profile-guided Compile
+:p.:warning.If this is your first time running Solstice, skip this
+section and come back later!:ewarning.
+:p.Profile-guided optimization is a technique that improves the runtime
+performance of a program by seeing how a program runs with no
+optimization and then optimizations are differentially applied to the
+compile process to result in a program that is much more performant
+than the unoptimized version. The Solstice source tree includes a shell
+script (for UNIX users only) that will automate this process. Here's
+how to use it:
+:ol.
+:li.Install the LLVM tools! How you will go about doing this depends on
+how you installed Rust.
+:p.If you installed Rust from Rustup:
+:xmp.rustup component add llvm-tools
+:exmp.
+:p.If you installed Rust from you distribution's package manager,
+installing the LLVM package will install the LLVM tools.
+:li.With your LIC CD handy, run the script:
+:xmp.scripts/pgo_build.sh I_BASE_01.iso
+:exmp.
+:li.Wait for the emulator to build, wait for the LIC to install on the
+dummy machine used for the benchmarks, and then Solstice will be
+recompiled with the optimizations in place.
+:eol.
+:lblbox.How much faster is it?
+:p.In the testing the author of this manual did, one can expect about a
+3x performance improvement on a standard x86 system; users of the
+now-commonplace ARM64-based systems (for example, a Mac with an
+M-series CPU or any of the new ARM64 server boards that various
+manufacturers sell now) can expect an approximately 3.5x performance
+improvement.
+:p.It is hoped that this will get better with time!
+:elblbox.
+:h1.Initial Solstice Configuration
+:p.Now that you've compiled Solstice and placed it in your
+:pk.$PATH:epk. variable, you are now free to create a machine. You can
+choose to create a bare machine, or have the Solstice command do most
+of the work for you. We will go with the latter for our first exercise.
+:p.However, before we can do anything, we have to acquire media!
+:h2.Gathering Install Media
+:p.First, note that the following releases are supported:
+:table cols='1i * *' id=rels.
+:tcap.OS/400 and CPF Releases
+:thd.
+:c.Family
+:c.Model
+:c.OS
+:ethd.
+:row.
+:c.System/38
+:c.5381
+:c.CPF R8M0
+:row.
+:c.CISC AS/400
+:c.9402-x02, 9402-F04, 9404-B10, 9404-200
+:c.OS/400 V1R1, V2R1, V2R2, V2R3, V3R2
+:row.
+:c.RISC AS/400
+:c.9401-150, 9402-400
+:c.V3R6, V4R1 (with SSP), V4R3, V4R4, V4R5, V5R1, V5R2
+:etable.
+:p.OS/400 versions before V3R6 (i.e. any for the CISC AS/400s) come on
+tape -- subsequent versions come on optical media, so dumping those
+yourself from any physical CDs you may have sitting around is easy!
+:p.Now that you have the media, you can generate a system configuration.
+:h2.Generating a Configuration
+:p.For the first exercise, we will install OS/400 V4R4 (since this is
+the most common release that you can easily find online)! Using the
+default 9401-150, you can run the following command to generate a
+default machine:
+:xmp.solstice init myas400
+:exmp.
+:p.After running this, you will see a directory in your current working
+directory named :pv.myas400:epv. -- this contains everything you need.
+Here is a summary of what you will find if you examine that directory:
+:dl.
+:dthd.Path
+:ddhd.Explanation
+:dt.:pv.cache:epv.
+:dd.Contains various cache files used by the emulator
+:dt.:pv.chassis.toml:epv.
+:dd.This is the Solstice configuration file for the instance, in TOML
+format
+:dt.:pv.sessions:epv.
+:dd.Contains various log files (for both the emulator core and emulated
+devices) for every run of the emulator
+:dt.:pv.storage:epv.
+:dd.Contains the disks present on the system, in QEMU :pv.qcow2:epv.
+format
+:edl.
+:h3 id=net.Configuring Networking
+:p.By default, when you create the machine, you will have it
+provisioned such that it does NAT networking from the guest to the
+host. If you wish to use SNA, IPX, or any other such non-IP networking
+protocol, this is as good as useless; examine the configuration file
+and you will see the network configuration parameters at the bottom.
+:p.Depending on what OS you're running Solstice on, you will have a
+different auto-generated stanza at the bottom of :pv.chassis.toml:epv.!
+:p.Go turn to :hdref refid=netdet., learn about network configuration,
+and come back here once you've got your network environment set up
+properly. :hp1.If you don't want networking, you can remove the stanza
+entirely.:ehp1.
+:p.:warning.The console listener, by default, only listens on the
+loopback address -- this means you will be unable to access it from a
+remote machine!:ewarning.
+:p.This can be changed by editing the configuration and altering the
+:pv.listen:epv. stanza like so:
+:xmp.
+&lbrk.listen&rbrk.
+addresses = &lbrk."192.168.1.123"&rbrk.
+:exmp.
+:p.:hp2.Before proceeding to the next step where we actually install
+the OS, examine the rest of the configuration file and familiarize
+yourself with the various devices present.:ehp2. Many new users get
+totally lost in the IBM 4-digit part numbers of everything... both in
+the System/370 and AS/400 world. Take some time to read through the
+second chapter of this book, :hdref refid=conf., and then proceed with
+OS installation.
+:h1 id=inst.Installing the OS on Solstice
+:p.Now that you've configured Solstice, have your network :q.plugged
+in,:eq. and have your CD ISO files at the helm, we are now ready to
+install OS/400 (presumably, you are following along at home with OS/400
+V4R4)! This takes only a few steps:
+:ol.
+:li.Installing the Licensed Internal Code, which primes the system and
+gets it ready for the installation
+:li.Installing the OS
+:li.Installing all of the Licensed Programs that came with your install
+media set
+:eol.
+:h2 id=lic.Installing the LIC
+:note.Make sure that your terminal window that you will run Solstice on
+is bigger than 80x24; make sure it's at least 132x43 for these next
+steps!
+:p.Many users reading this guide may come from a System/370 background
+and have likely used the Hercules family of mainframe emulators
+(including the current standard, SDL Hyperion); as such, you may be
+familiar with its user interface. Solstice provides an analogous
+interface, called the :q.plugin panel.:eq. You can access it by running:
+:xmp.solstice pluginpanel myas400
+:exmp.
+:p.:warning.You need to run Solstice as root if you are doing any kind
+of networking that isn't NAT!:ewarning.
+:p.When the user interface opens, you will see a variety of key things
+you should be made aware of:
+:ul.
+:li.An 8-digit seven-segment-display panel that displays the
+:hp2.System Reference Code:ehp2.
+:fn.If for some reason the system crashes, the SRC will aid you in
+determining what went wrong!
+:efn.
+:li.A series of :hp2.meters:ehp2. that measure CPU usage, disk
+activity, tape activity, network usage, printer spooling, and bus usage
+:li.Several :hp2.status lines:ehp2. that tell you what certain devices
+are mapped to (for instance, where the VM is located, who's connected
+to the console controller, what interface the Ethernet controller is
+attached to, etc)
+:li.A :hp2.operator log:ehp2. at the bottom that displays various
+messages (including failures, the most common of which you are likely
+to see when you start out being something about a networking issue)
+:li.:hp2.Hotkeys:ehp2. you can press.
+:eul.
+:p.Those hotkeys are as follows:
+:dl.
+:dthd.Key
+:ddhd.Function
+:dt.:pk.l:epk.
+:dd.Load CD
+:dt.:pk.e:epk.
+:dd.Eject CD
+:dt.:pk.t:epk.
+:dd.Load tape
+:dt.:pk.u:epk.
+:dd.Eject tape
+:dt.:pk.p:epk.
+:dd.Turn the system power on and off
+:dt.:pk.k:epk.
+:dd.Switch :hp1.keyswitch:ehp1. between :hp5.n:ehp5.ormal and
+:hp5.m:ehp5.anual IPL
+:dt.:pk.i:epk.
+:dd.Advance :hp1.IPL type:ehp1. through A/B/C/D
+:dt.:pk.f:epk.
+:dd.Type in a number to the :hp1.control panel:ehp1.
+:fn.This is really only used on the CISC AS/400s and System/38.
+:efn.
+:dt.:pk.3:epk.
+:dd.Run :q.function 03,:eq. which starts an IPL when the keyswitch is
+set to manual
+:dt.:pk.s:epk.
+:dd.Stop the emulator
+:dt.:pk.q:epk.
+:dd.Quit the emulator (note: this does :hp2.not:ehp2. safely shut down
+the guest)
+:edl.
+:p.The first thing you need to do is connect your TN5250 client. When
+you do that, you will notice at the bottom left of the terminal screen
+that the system is not available -- this is our cue to start the system
+up! Here are the steps in a quick list:
+:ol.
+:li.Connect your TN5250 client (you likely have already done this).
+:li.Press the :pk.L:epk. key and specify the path to your LIC CD.
+:p.:hp2.Hint&colon.:ehp2. it is probably named :pk.I_BASE_01.iso:epk.
+if you are using an OS/400 V4R4 image set you found online.
+:li.Press the :pk.K:epk. key to change the keyswitch from N to M.
+:p.You must be in :hp5.m:ehp5.anual mode to install the LIC, but you
+can switch it back to :hp5.n:ehp5.ormal mode for all subsequent IPLs
+:hp1.once the OS has been completely installed!:ehp1.
+:li.Press the :pk.I:epk. key a few times until the IPL type is
+:pk.D:epk. The IPL types are as follows:
+:dl.
+:dthd.Type
+:ddhd.Description
+:dt.A
+:dd.Copy A of the LIC from the hard drive
+:dt.B
+:dd.Copy B of the LIC (this is a copy of Copy A, intended as a spare)
+:dt.C
+:dd.Loads Copy B, but drops the console into the Interactive Device
+Exerciser to test hardware
+:dt.D
+:dd.Loads the LIC from the install CD or from a :pv.SAVSYS:epv. file
+written to the tape in the tape drive (this is used to install the LIC
+and OS)
+:edl.
+:note.By default, the emulator will be set to :pk.D M:epk., so the
+above instructions are mainly provided for your reference!
+:li.Press :pk.P:epk. to turn on the emulated AS/400.
+:li.Wait for the Language Selection prompt to appear (it's a big AS/400
+logo).
+:fig width=column place=inline frame=none.
+:screen.
+     AA           SSSSS              //        44        00000         00000
+    AAAA        SS     SS           //        444      00     00     00     00
+   AA  AA      SS                  //        4444     00       00   00       00
+  AA    AA       SS               //        44 44     00       00   00       00
+ AA      AA        SS            //        44  44     00       00   00       00
+ AAAAAAAAAA          SS         //        44   44     00       00   00       00
+ AA      AA            SS      //        44    44     00       00   00       00
+ AA      AA             SS    //        44444444444   00       00   00       00
+ AA      AA     SS     SS    //                44      00     00     00     00
+ AA      AA       SSSSS     //                 44        00000         00000
+ 
+ 
+ 
+ 
+ 
+  LANGUAGE FEATURE ===>   2924
+ 
+ CD-ROM unit available
+:escreen.
+:figcap.LIC Install - initial screen
+:efig.
+:li.Confirm whichever language group you are using; 2924 is English,
+2930 is Japanese, etc.
+:fig width=column place=inline frame=none.
+:screen.
+                            Confirm Language Group
+ 
+ 
+ Language feature  . . . . . . . . . . . . . . :   2924
+ 
+ Press Enter to confirm your choice for language feature.
+ Press F12 to change your choice for language feature.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ F12=Cancel
+ 
+:escreen.
+:figcap.LIC Install - language confirmation
+:efig.
+:li.Once you confirm the language, you will have an option to install
+the LIC or start DST. We want to install the LIC, so enter option 1 and
+hit Enter.
+:fig width=column place=inline frame=none.
+:screen.
+                        Install Licensed Internal Code
+                                                            System:   S1012345
+ Select one of the following:
+ 
+      1. Install Licensed Internal Code
+      2. Work with Dedicated Service Tools (DST)
+      3. Define alternate installation device
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ Selection
+      1
+ 
+ Licensed Internal Code - Property of IBM 5769-999 Licensed
+ Internal Code (c) Copyright IBM Corp.  1980, 1999.  All
+ rights reserved.  US Government Users Restricted Rights -
+ Use duplication or disclosure restricted by GSA ADP schedule
+ Contract with IBM Corp.
+ 
+ 
+:escreen.
+:figcap.LIC Install - function selection
+:efig.
+:li.You will be asked which disk you want to write the LIC to;
+whichever disk you select, you must ensure that it is defined as the
+load source (see :hdref refid=disks. for information on how to change
+this).
+:fig width=column place=inline frame=none.
+:screen.
+                      Install Licensed Internal Code (LIC)
+ 
+ Disk selected to write the Licensed Internal Code to:
+     Serial Number     Type     Model     I/O Bus      Controller     Device
+      00-1000001       6607      050          0              1            1
+ 
+ Select one of the following:
+ 
+      1. Restore Licensed Internal Code
+      2. Install Licensed Internal Code and Initialize system
+      3. Install Licensed Internal Code and Recover Configuration
+      4. Install Licensed Internal Code and Restore Disk Unit Data
+      5. Install Licensed Internal Code and Upgrade Load Source
+ 
+ 
+ 
+ 
+ 
+ 
+ Selection
+      2
+ 
+ F3=Exit           F12=Cancel
+ 
+:escreen.
+:figcap.LIC Install - LIC installation menu
+:efig.
+:li.You will be asked to confirm, so hit PF10 to start the install.
+:fig width=column place=inline frame=none.
+:screen.
+                Install LIC and Initialize System - Confirmation
+ 
+ Warning:
+     All data on this system will be destroyed and the Licensed
+     Internal Code will be written to the selected disk if you
+     choose to continue the initialize and install.
+ 
+     Return to the install selection screen and choose one of the
+     other options if you want to perform some type of recovery
+     after the install of the Licensed Internal Code is complete.
+ 
+ 
+ 
+     Press F10 to continue the install.
+     Press F12 (Cancel) to return to the previous screen.
+     Press F3 (Exit) to return to the install selection screen.
+ 
+ 
+ 
+ 
+ 
+ 
+ F3=Exit           F10=Continue           F12=Cancel
+ 
+:escreen.
+:figcap.LIC Install - confirmation
+:efig.
+:li.Wait for the LIC to install.
+:fig width=column place=inline frame=none.
+:screen.
+                    Install Licensed Internal Code - Status
+ 
+ Install of the Licensed Internal Code in progress.
+ 
+             +--------------------------------------------------+
+ Percent     |                        0%                        |
+ complete    +--------------------------------------------------+
+ 
+ 
+ Elapsed time in minutes  . . . . . . . . :     0.0
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ Please wait.
+ 
+ 
+ Wait for next display or press F16 for DST main menu
+:escreen.
+:figcap.LIC Install - waiting screen
+:efig.
+:li.You will be asked what OS you want to run; models with Advanced/36
+capabilities can run SSP in lieu of OS/400, but we want to run OS/400.
+Enter 1 and hit Enter.
+:fig width=column place=inline frame=none.
+:screen.
+                 Select Planned Operating System
+ 
+ Select one of the following:
+ 
+       1. OS/400
+       2. SSP
+ 
+ 
+ Selection
+       1
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+:escreen.
+:figcap.LIC Install - OS selection
+:efig.
+:li.You will notice that the system re-IPLs itself (as evidenced by the
+digits flashing across the SRC display); when the LIC install is done,
+you will be dropped into a screen that alerts you of a disk
+configuration problem. This isn't actually a real problem, but just the
+system telling you that you need to format your disks. Press F10 to
+confirm and then wait.
+:fig width=column place=inline frame=none.
+:screen.
+                     Disk Configuration Attention Report
+ 
+ Type option, press Enter.
+   5=Display Detailed Report
+ 
+ Press F10 to accept all the following problems and continue.
+ The system will attempt to correct them.
+ 
+ Opt  Problem
+      New disk configuration
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ F3=Exit   F10=Accept the problems and continue   F12=Cancel
+ 
+:escreen.
+:figcap.LIC Install - disk format confirmation
+:efig.
+:li.Change the disc from the LIC CD to the OS/400 CD.
+:p.:hp2.Hint&colon.:ehp2. the file is likely named :pk.B2924_01.iso:epk.
+:li.Choose the menu option to :q.install the operating system.:eq.
+:li.When you see the IPL menu, choose option 2 to install the OS.
+:fig width=column place=inline frame=none.
+:screen.
+                          IPL or Install the System
+                                                            System:   S1012345
+ Select one of the following:
+ 
+      1. Perform an IPL
+      2. Install the operating system
+      3. Use Dedicated Service Tools (DST)
+ 
+      5. Save Licensed Internal Code
+ 
+ 
+ 
+ 
+ 
+ Selection
+      2
+ 
+ Licensed Internal Code - Property of IBM 5769-999 Licensed
+ Internal Code (c) Copyright IBM Corp.  1980, 1999.  All
+ rights reserved.  US Government Users Restricted Rights -
+ Use duplication or disclosure restricted by GSA ADP schedule
+ Contract with IBM Corp.
+ 
+ 
+:escreen.
+:figcap.LIC Install - OS installation start
+:efig.
+:eol.
+:h2.Installing OS/400
+:ol.
+:li.After installing the LIC and re-IPLing, you will be asked if you
+want to IPL or install an OS. Choose the option to install the OS.
+You will then be asked to confirm.
+:fig width=column place=inline frame=none.
+:screen.
+                          IPL or Install the System
+                                                            System:   S1012345
+ Select one of the following:
+ 
+      1. Perform an IPL
+      2. Install the operating system
+      3. Use Dedicated Service Tools (DST)
+      4. Perform automatic installation of the operating system
+      5. Save Licensed Internal Code
+ 
+ 
+ 
+ 
+ 
+ Selection
+      2
+ 
+ Licensed Internal Code - Property of IBM 5769-999 Licensed
+ Internal Code (c) Copyright IBM Corp.  1980, 1999.  All
+ rights reserved.  US Government Users Restricted Rights -
+ Use duplication or disclosure restricted by GSA ADP schedule
+ Contract with IBM Corp.
+ 
+ 
+:escreen.
+:figcap.OS/400 Install - initial screen
+:efig.
+:li.Confirm that you want to install OS/400.
+:fig width=column place=inline frame=none.
+:screen.
+                      Confirm Install of OS/400
+                                                            System:   S1012345
+ Press Enter to confirm your choice to install OS/400.
+ Press F12 to return and cancel your choice to install the
+   operating system.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ F12=Cancel
+ 
+:escreen.
+:figcap.OS/400 Install - confirmation
+:efig.
+:li.After confirming, the system will load its LIC and then the
+installer will start. The first screen you see will ask you to confirm
+the date and time, and optionally change the install options. We will
+want to change the install options, so enter :pk.2:epk. for the first prompt.
+:fig width=column place=inline frame=none.
+:screen.
+                          Install the Operating System
+ 
+ Type options, press Enter.
+ 
+   Install
+     option . . . . .   1              1=Take defaults (No other
+                                         options are displayed)
+                                       2=Change install options
+ 
+   Date:
+     Year . . . . . .   26             00-99
+     Month  . . . . .   12             01-12
+     Day  . . . . . .   30             01-31
+ 
+   Time:
+     Hour . . . . . .   17             00-23
+     Minute . . . . .   02             00-59
+     Second . . . . .   41             00-59
+ 
+ 
+ 
+ 
+ 
+ 
+:escreen.
+:figcap.OS/400 Install - date/time entry
+:efig.
+:li.You will be asked what all you want to restore. Ensure that you
+don't restore System Information.
+:fig width=column place=inline frame=none.
+:screen.
+                        Specify Restore Options
+ 
+ Type options, press Enter.
+ 
+   Restore from the installation media:
+ 
+     System information . . . .   2   1=Restore, 2=Do not restore
+ 
+     Edit descriptions  . . . .   1   1=Restore, 2=Do not restore
+ 
+     Message reply list . . . .   1   1=Restore, 2=Do not restore
+ 
+     Job descriptions . . . . .   1   1=Restore, 3=Keep customization
+ 
+     Subsystem descriptions . .   1   1=Restore, 3=Keep customization
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+:escreen.
+:figcap.OS/400 Install - restoration choices
+:efig.
+:li.You will see a loading screen while the install runs:
+:fig width=column place=inline frame=none.
+:screen.
+ Message ID  . . :   CPI2070                   OS/400 Installation Status
+ 
+             +----------------------------------------------------+
+    Stage 2  |                        10%                         |
+             +----------------------------------------------------+
+ 
+ 
+ Installation                                                      Objects
+ Stage                                                 Completed   Restored
+ 
+    1 Creating needed profiles and libraries . . . . :    X
+ 
+ >> 2 Restoring programs to library QSYS . . . . . . :               00967
+ 
+    3 Restoring language objects to library QSYS . . :
+ 
+    4 Updating program table . . . . . . . . . . . . :
+ 
+    5 Installing database files  . . . . . . . . . . :
+ 
+    6 Completing OS/400 installation . . . . . . . . :
+ 
+ 
+:escreen.
+:figcap.OS/400 Install - installation progress screen
+:efig.
+:li.When that finishes, you will see the logon screen:
+:fig width=column place=inline frame=none.
+:screen.
+                                   Sign On
+                                               System  . . . . . :   S1012345
+                                               Subsystem . . . . :   QBASE
+                                               Display . . . . . :   QCONSOLE
+ 
+                User  . . . . . . . . . . . . . .
+ 
+                Program/procedure . . . . . . . .
+                Menu  . . . . . . . . . . . . . .
+                Current library . . . . . . . . .
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+             U.S. GOVERNMENT USERS - RESTRICTED RIGHTS - USE, DUPLICATION OR
+            DISCLOSURE RESTRICTED BY GSA ADP SCHEDULE CONTRACT WITH IBM CORP.
+                                        (C) COPYRIGHT IBM CORP. 1980, 1999.
+:escreen.
+:figcap.OS/400 Install - done
+:efig.
+:li.Log into OS/400 with the following credentials:
+:p.Username: :pv.QSECOFR:epv.
+:p.Password: :pv.QSECOFR:epv.
+:li.Shut the system down by typing :pk.PWRDWNSYS *IMMED:epk..
+:li.Congratulations, you've installed OS/400!
+:eol.
+:h2.Installing SSP
+:p.Of course, if you've made it this far, you likely have already
+installed OS/400. However, SSP is not included in the V4R4 release...
+it is, however, included in the V4R1 release! The CD that you want has
+the volume serial :pv.S2924_01.iso:epv..
+:ol.
+:li.Picking up from the LIC Installation procedure back in
+:hdref refid=lic., get to the screen that lets you choose an OS to
+install.
+:li.Insert the SSP CD into the CD drive.
+:li.At the OS installation screen, select SSP.
+:fig width=column place=inline frame=none.
+:screen.
+                 Select Operating System to Install
+                                                            System:   S1012345
+ Select one of the following:
+ 
+       1. Install SSP
+       2. Install OS/400
+ 
+ 
+ Selection
+      1
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ F3=Exit   F12=Cancel
+ 
+:escreen.
+:figcap.SSP Install - first question
+:efig.
+:li.Respond to the confirmation prompt by hitting Enter.
+:fig width=column place=inline frame=none.
+:screen.
+                      Confirm Install of SSP
+                                                            System:   S1012345
+ Press Enter to confirm your choice to install SSP.
+ 
+ Press F12 to cancel your choice to install SSP.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ F12=Cancel
+ 
+:escreen.
+:figcap.SSP Install - prompt response
+:efig.
+:li.You will be prompted for an installation media source. We want,
+naturally, to use the CD, so select that.
+:fig width=column place=inline frame=none.
+:screen.
+                        Select Install Device
+                                                            System:   S1012345
+ Type option, press Enter.
+   1=Select   5=Display details
+ 
+             Resource                            Serial
+ Option      Name            Type      Model     Number
+   1         OPT01           6320      002       00-2000001
+             TAP01           6380      001       00-3000001
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ F3=Exit   F12=Cancel
+ 
+:escreen.
+:figcap.SSP Install - source selection
+:efig.
+:li.The LIC will IPL really quickly after hitting Enter, and then you
+will see the SSP installation screen.
+:fig width=column place=inline frame=none.
+:screen.
+                   SSP GENERATION AND RELOAD - SIGN ON
+ 
+ 
+ 
+ 
+         User ID  . . . . . . . . . . . . . . . . . . .      SYSSSP
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+                                 5716-SSP (C) COPYRIGHT IBM CORP 1983, 1995
+:escreen.
+:figcap.SSP Install - sign-on (to the installer)
+:efig.
+:li.Hit Enter, wait on it to generate the system, then it will start a
+disk IPL once more.
+:li.You will be dumped back into the IPL menu (since your machine is
+still set to :pk.D M:epk.), so pick option 1 to IPL:
+:fig width=column place=inline frame=none.
+:screen.
+                          IPL or Install the System
+                                                            System:   S1012345
+ Select one of the following:
+ 
+      1. Perform an IPL
+      2. Install the operating system
+      3. Use Dedicated Service Tools (DST)
+ 
+      5. Save Licensed Internal Code
+ 
+ 
+ 
+ 
+ 
+ Selection
+      1
+ 
+Licensed Internal Code - Property of IBM 5769-999 Licensed
+Internal Code (c) Copyright IBM Corp.  1980, 1999.  All
+rights reserved.  US Government Users Restricted Rights -
+Use duplication or disclosure restricted by GSA ADP schedule
+Contract with IBM Corp.
+ 
+ 
+:escreen.
+:figcap.SSP Install - post-install IPL choice
+:efig.
+:li.Upon IPLing, SSP will be up and running.
+:fig width=column place=inline frame=none.
+:screen.
+                                  IPL SIGN ON                   Optional-*    W
+ 
+ 
+ 
+ 
+              User ID  . . . . . . . . . . . . . . .
+ 
+ 
+ 
+              User menu  . . . . . . . . . . . . . .                     *
+ 
+              Library  . . . . . . . . . . . . . . .                     *
+ 
+              Procedure  . . . . . . . . . . . . . .                     *
+ 
+             Date . . . . . . . . . . . . .  MMDDYY   123026
+             Time . . . . . . . . . . . . .  hhmmss   161749
+             Overrides? . . . . . . . . . . . . N,Y   N
+Help-Assistance for sign on
+ 
+5716-SSP (C) COPYRIGHT IBM CORP. 1983, 1995.  LICENSED MATERIALS - PROPERTY OF
+IBM. ALL RIGHTS RESERVED.  U.S. GOVERNMENT USERS - RESTRICTED RIGHTS - USE, DU-
+PLICATION OR DISCLOSURE RESTRICTED BY GSA ADP SCHEDULE CONTRACT WITH IBM CORP.
+ 
+:escreen.
+:figcap.SSP Install - done
+:efig.
+:li.Log in as :pk.SYSSSP:epk. (there's no password), and wait a minute
+for a rebuild to occur. When that's complete, you will see the SSP main
+menu.
+:fig width=column place=inline frame=none.
+:screen.
+                                     MAIN                                     W
+ 
+                           Main System/36 help menu
+ 
+ Select one of the following:
+ 
+    1. Display a user menu
+    2. Perform general system activities
+    3. Use and control printers, diskettes, or tape
+    4. Work with files, libraries, or folders
+    5. Use programming languages and utilities
+    6. Communicate with another system or user
+    7. Define the system and its users
+    8. Use problem determination and service
+    9. Use office products
+   10. Sign off the system
+ 
+ 
+ Cmd3-Previous menu   Cmd7-End     Cmd12-How to use help     Home-Sign on menu
+ 
+ Ready for option number or command
+ 
+ 
+                                                             COPR IBM Corp. 199
+:escreen.
+:figcap.SSP Install - post-install main menu
+:efig.
+:li.Congratulations, you've installed SSP!
+:eol.
+:h1 id=conf.Advanced Solstice Configuration
+:p.Now that you've ran through an initial OS/400 install, you will be
+pleased to know that Solstice emulates quite a bit more hardware than
+you have used thus far on your emulated Model 150. This section will
+walk you through all the various configuration changes you can make,
+and a description of each.
+:p.As you go, feel free to build up a configuration file!
+:h2.Core Configuration
+:p.First, we define the core machine, then we will plug in all the
+peripherals!
+:h3.Machine Type
+:p.You saw back in :tref refid=rels. that certain releases of the OS
+ran on different hardware (some ran on the System/38, some run on
+CISC/IPMI AS/400s, and some run on RISC/PowerPC AS/400s). Because of
+this, it is helpful to understand the various different machine types
+in detail that the emulator emulates.
+:ul.
+:li.System/38 Models
+:ul.
+:li.:hp2.5381:ehp2. -- when you look up what a System/38 looks like on
+Google Images, you'll see this machine; it's about the same size as an
+IBM 4341 if you come from the mainframe world, or about the size of
+four mini-fridges put together if you didn't. Unlike the System/36,
+there aren't really any other models.
+:note.When running Solstice and running your :pv.solstice init:epv.
+command, the machine type is just :pk.s38:epk.!
+:eul.
+:li.IPMI AS/400 Models
+:ul.
+:li.:hp2.9402 A02/D02/F02/F04:ehp2. -- these early CISC AS/400s came in
+beige boxes and looked somewhat like desktop computers. They had
+integral DASD disks, Different models have different peripherals
+available, but these models can use both tape and floppy drives.
+:li.:hp2.9404-B10 and 9404-200:ehp2. -- more performant than the 9402
+series, the 9404s featured more disks; otherwise, they had the same
+options of floppy drives and tape drives. The 200 was a
+further-improved version.
+:note.The B10 uses a different MFIOP that uses a 68000 processor, and
+it has a different workstation controller bearing an x86 CPU.
+:eul.
+:li.PowerPC AS/400 Models
+:ul.
+:li.:hp2.9401-150:ehp2. -- the :q.AS/400 that everyone wants,:eq.
+:fn.The rationale for this is interesting: the 150 does not have the
+same cumbersome licensing scheme that other models have, making it
+ideal for the hobbyist who likes playing around and not being stuck in
+the infamous :q.70-day club!:eq.
+:efn.
+armed with a PowerPC CPU, optical drive, tape drive, DASD, and a PCI
+bus. These machines are quite customizable. These machines look like a
+conventional black-cased desktop computer.
+:li.:hp2.9402-400:ehp2. -- the infamous :hp1.Advanced/36:ehp1. that
+could run the original RISC release of OS/400 (V3R6). These came in a
+fat black box that would sit on your desk.
+:eul.
+:eul.
+:table cols='1i 2i'.
+:tcap.Solstice Model Parameter List
+:thd.
+:c.Model
+:c.Type
+:ethd.
+:row.
+:c.:pk.S38:epk.
+:c.System/38 5381
+:row.
+:c.:pk.xxx:epk.
+:c.asdf
+:etable.
+:h3.Defining the Machine
+:h3.Defining the IOP
+:h2.Peripherals
+:h3.Configuring DASD Disks
+:p.You can configure Solstice to use the following DASD devices... just
+be mindful that different disks require different OS versions (and
+sometimes hardware)!
+:h4.Defining Controllers
+:p.First, you need to define your controller. Your options are as
+follows:
+:table cols='1i 2i'.
+:tcap.Solstice Devices: DASD Controllers
+:thd.
+:c.Device
+:c.Description
+:ethd.
+:row.
+:c.:pv.6606-050:epv.
+:c.6606 controller
+:row.
+:c.:pv.6607-050:epv.
+:c.6607 controller
+:row.
+:c.:pv.6717-050:epv.
+:c.6717/6718/6719 controller
+:etable.
+:h4 id=disks.Defining Disk Units
+:note.This table is sorted by OS release, which is probably the
+limiting factor that you're most likely to run into.
+:table cols='1i 1i 1i' id=disks.
+:tcap.Solstice Devices: DASD
+:thd.
+:c.Device
+:c.Size
+:c.OS Release
+:ethd.
+:row.
+:c.:pv.6602-050:epv.
+:c.1.03GB
+:c.V4R1
+:row.
+:c.:pv.6606-050:epv.
+:c.1.97GB
+:c.V4R1
+:row.
+:c.:pv.6607-050:epv.
+:c.4.19BGB
+:c.V4R1
+:row.
+:c.:pv.6713-050:epv.
+:c.8.59GB
+:c.V4R1
+:row.
+:c.:pv.6714-050:epv.
+:c.17.55GB
+:c.V4R3
+:row.
+:c.:pv.6717-050:epv.
+:c.8.59GB
+:c.V4R3
+:row.
+:c.:pv.6718-050:epv.
+:c.17.55GB
+:c.V4R4
+:row.
+:c.:pv.6719-050:epv.
+:c.35.16GB
+:c.V5R1
+:etable.
+:p.To define the disks, you must define the disk controller and then
+various disks that attach to it. Do so like this:
+:xmp.
+[disk_controller]
+type = "6717-050"
+ 
+[disk_unit.1]
+type = "6607-050"
+image = "storage/dasd0.qcow2"
+load_source = true
+:exmp.
+:note.Setting the :pv.load_source:epv. option to a disk that
+:hp5.doesn't:ehp5. have the LIC installed on it will result in a
+non-booting system!
+:h3.Configuring Optical Drives
+:p.Amongst the PowerPC AS/400s, there is only one optical drive
+controller and one optical disc drive: the :pk.6320-002:epk.. You can
+define it like so:
+:xmp.
+&lbrk.optical_controller&rbrk.
+type = "6320-002"
+ 
+&lbrk.optical&rbrk.
+type = "6320-002"
+:exmp.
+:p.When present, you can swap discs out using the plugin panel (as we
+used earlier when we installed OS/400 for the first time), or later
+using the commands described in TODO.
+:h3.Configuring Tapes
+:p.The standard AS/400 tape controller type is the :pk.63A0-001:epk.,
+and there is one associated drive: the :pk.6380-001:epk.. Define it as
+follows:
+:xmp.
+&lbrk.tape_controller&rbrk.
+type = "63A0-001"
+ 
+&lbrk.tape&rbrk.
+type = "6380-001"
+:exmp.
+:p.This is a :hp5.quarter-inch cartridge:ehp5. (and SLR) tape drive!
+There are 3480/3490 drives that you can get for an AS/400, but these
+are not currently emulated.
+:p.Solstice can read IBM P/370 format
+:fn.The Hercules mainframe emulator uses these tapes too.
+:efn.
+:pk..aws:epk. tapes or SIMH :pk..tap:epk. tapes.
+:h3.Configuring Twinax Devices
+:p.In the AS/400 world, the :hp2.workstation controller:ehp2. connects
+to twinax devices -- you can configure these to be terminals :hp1.or
+printers.:ehp1.
+:p.There is only one type of presently-emulated workstation controller:
+the :pk.266C-001:epk.. Define it as follows:
+:xmp.
+&lbrk.workstation_controller&rbrk.
+type = "266C-001"
+:exmp.
+:p.Remember, you can restrict where these devies listen:
+:xmp.
+&lbrk.listen&rbrk.
+addresses = &lbrk."127.0.0.1"&rbrk.
+:exmp.
+:note.The workstation controller has 8 ports (ranging 0 to 7), and each
+port can daisy-chain up to 8 devices (so, a total of 64 can be defined)!
+:h4.Configuring Terminals
+:p.You can define a number of terminals, but be aware that :hp1.each
+terminal has its own TN5250 port!:ehp1. The effect of this is that you
+can open multiple TN5250 emulators on one port (not sure why you'd want
+to do this or need to do this, but, you can).
+:p.The following terminals are valid:
+:table cols='1i 2i' id=terms.
+:tcap.Solstice Devices: Terminals
+:thd.
+:c.Device
+:c.Model
+:ethd.
+:row.
+:c.:pv.3477-FC:epv.
+:c.3477 FC
+:row.
+:c.:pv.3477-FC:epv.
+:c.3477 FC
+:row.
+:c.:pv.3477-FG:epv.
+:c.3477 FG
+:row.
+:c.:pv.3180-2:epv.
+:c.3180 Mod 2
+:row.
+:c.:pv.3179-2:epv.
+:c.3179 Mod 2
+:row.
+:c.:pv.3196-A1:epv.
+:c.3196 Mod A1
+:row.
+:c.:pv.5292-2:epv.
+:c.5292 Mod 2
+:row.
+:c.:pv.5291-1:epv.
+:c.5291 Mod 1
+:row.
+:c.:pv.5251-11:epv.
+:c.5251 Mod 11
+:row.
+:c.:pv.3476-EA:epv.
+:c.3476-EA
+:etable.
+:p.The clever reader might see this and realize that there are some
+3270-type terminals present in this list (like the ever-loved 3179
+Model 2) -- this is indeed a mainframe terminal, but the 3179 Model 2
+uses the 5250 data stream (instead of, for example, the 3179-G... this
+model only connects to a 3174 and therefore to a mainframe).
+:p.:q.Display stations:eq. are defined like this:
+:xmp.
+&lbrk.station."0.0"&rbrk.
+device = "3179-2"
+port = 2323
+ 
+&lbrk.station."0.1"&rbrk.
+device = "3179-2"
+port = 2324
+ 
+&lbrk.station."1.0"&rbrk.
+device = "3477-FC"
+port = 2325
+text_assist = true
+:exmp.
+:p.In the above example, you can see that the devie at 1.0 has :q.text
+assist:eq. -- this is exclusively a feature that OfficeVision/400's
+word processor uses, but you do need a real 3477 emulator to be able to
+use that.
+:fn.Good thing :pv.em34xx:epv. exists!
+:efn.
+:h4.Configuring Printers
+:p.Printers in the AS/400 world connect via twinax. If you've worked
+with System/370 mainframe peripherals, you may be aware that there are
+a number of 3270 printers that connect to a 3274/3174; it's pretty
+similar in the AS/400 world.
+:p.There are two printer types:
+:table cols='1i 3i'.
+:tcap.Solstice Devices: Printers
+:thd.
+:c.Device
+:c.Description
+:ethd.
+:row.
+:c.:pv.3812-1:epv.
+:c.Laser printer (cut-sheet page printer)
+:row.
+:c.:pv.5225-1:epv.
+:c.Line printer (fanfold paper printer)
+:etable.
+:p.You define these in the same fashion as display stations:
+:xmp.
+&lbrk.printer."3.0"&rbrk.
+device = "3812-1"
+output = "printers/3.0"
+ 
+&lbrk.printer."3.1"&rbrk.
+device = "5225-1"
+output = "printers/3.1"
+:exmp.
+:p.The :pv.output:epv. keyword specifies the directory that will hold
+the output files.
+:note.The printer simulator code dumps the output into text files...
+this is fine if you're printing, well, plaintext, but, printing AFP
+datastreams (and the 3812 does support AFP) will result in garbage
+files!
+:h4.Specifying the Console
+:p.The :q.console:eq. is whatever terminal occupies position 0.0 on the
+twinax controller!
+:h3 id=netdet.Configuring Network Controllers
+:p.We covered the basics necessary to get you running back in
+:hdref refid=net., but there's more to it. I know the previous
+explanation was rather terse and hasty, so, here it is in more detail.
+:p.First, you should be made aware that Solstice networking works
+differently on Linux/BSD than it does on Mac OS X. For once, OS X no
+longer has a BSD-style :hp1.tun/tap:ehp1. driver, but instead has a new
+(arguably better-designed and more ergonomic for the end user) system
+named :hp2.vmnet.:ehp2.
+:h4.Mac OS X: Shared Networking
+:p.This sets up an automatic NAT relation between the VM and your host
+network. This is fine for IP-only traffic, but any inbound IP traffic
+(for example, SNA EE connections) will struggle to get in (if it isn't
+coming from your host computer or another Solstice instance, that is).
+:xmp.
+&lbrk.lan&rbrk.
+type = "2723-001"
+mode = "shared"
+guest_address = "192.168.251.194"
+dhcp_end = "192.168.251.100"
+dns = "1.1.1.1"
+host_address = "192.168.251.1/24"
+:exmp.
+:p.Mac OS X provides a DHCP server within the LAN segment, but you will
+likely just want to plug the :pv.guest_address:epv. into the OS/400
+TCP/IP configuration dialogs.
+:h4.Mac OS X: Host-only Network
+:p.This is an alternative that is more ideal for multiple Solstice
+instances running on the same machine. Please note that this network
+scheme lacks DHCP, and you need a unique UUID that all Solstice
+machines use to find each other on the same host-only LAN.
+:xmp.
+&lbrk.lan&rbrk.
+type = "2723-001"
+mode = "host-only"
+network_id = "12345678-1234-1234-1234-123456789abc"
+host_address = "192.168.109.1/24"
+guest_address = "192.168.109.2"
+:exmp.
+:h4.Mac OS X: Bridged Networking
+:p.To connect your Solstice instance to the LAN directly, you can do so
+like this:
+:xmp.
+&lbrk.lan&rbrk.
+type = "2723-001"
+mode = "bridged"
+interface = "en0"
+guest_address = "192.168.1.98/24"
+gateway = "192.168.1.1"
+dns = "192.168.1.1"
+:exmp.
+:lblbox.WiFi Protocol Warning!
+:p.The author of this manual did a tremendous amount of testing of
+various WiFi controllers to see which ones could handle non-Ethernet II
+frames. The WiFi controllers on the Macs can handle IPv4, IPv6, ARP,
+IPX 802.3 raw, and OSI... which excludes SNA. Interestingly. the IPX
+packets can't actually cross the boundary from the WiFi controller into
+a :pv.vmnet:epv. network, so just be mindful of this.
+:p.With a Mac Ethernet port (or a cheapo USB Ethernet adapter), this is
+no longer an issue -- SNA flows freely then!
+:elblbox.
+:h4.Linux/BSD: Bridged Networking
+:p.If you wish to use bridged networking to connect your emulated
+AS/400 straight to the LAN segment, you can do so by altering the
+configuration file to read something like this:
+:xmp.
+&lbrk.lan&rbrk.
+type = "2723-001"
+tap = "tap89"
+:exmp.
+:p.The :pv.tap89:epv. device is a :hp1.tun/tap:ehp1. devive that you
+can create yourself, or you can have Solstice create it automatically
+for you:
+:xmp.
+&lbrk.lan&rbrk.
+type = "2723-001"
+tap = "tap0"
+create = true
+host_address = "192.168.1.56/24"
+:exmp.
+:p.When you start Solstice with this configuration, a tap device will
+be created.
+:p.Of course, if you choose to use bridged networking, you will need to
+join that tap device to your Ethernet LAN. Here are two ways to do this:
+:ol.
+:li.Linux, using :pv.iproute2:epv. (the modern way):
+:xmp.
+# ip tuntap add mode tap dev tap0
+# ip link set up dev tap0
+# ip link add br0 type bridge
+# ip link set tap0 master br0
+# ip link set eth0 master br0
+# ip link set up dev tap0
+:exmp.
+:li.Linux, using :pv.tunctl:epv. and :pv.brctl:epv. (the traditional
+way):
+:xmp.
+# tunctl -t tap0
+# brctl addbr br0
+# brctl addif br0 tap0
+# brctl addif br0 eth0
+# ifconfig tap0 up
+# ifconfig br0 up
+:exmp.
+:li.FreeBSD:
+:xmp.
+# ifconfig bridge0 create
+# ifconfig tap0 create
+# ifconfig bridge0 addm em0 addm tap0 up
+# ifconfig tap0 up
+:exmp.
+:eol.
+:h4.Card Parameters
+:p.There are a variety of other things you can change:
+:ol.
+:li.The MAC address
+:p.Merge these changes into your config file:
+:xmp.
+&lbrk.lan&rbrk.
+mac = "aa:00:04:00:32:04"
+:exmp.
+:li.Emulated microcode or real microcode
+:p.You can choose to run simulated Ethernet microcode, or use the real
+Ethernet microcode off the OS/400 V3R2 tape.
+:p.:warning.You will have to wait for the diagnostics to run every IPL,
+which takes like 3 minutes!:ewarning.
+:p.Merge this into your config file to use it:
+:xmp.
+&lbrk.lan&rbrk.
+code = "own"
+:exmp.
+:p.Make sure you create the machine like this to ensure it has the
+microcode:
+:xmp.solstice init XXX --lan-code-from os400_v3r2master.tap
+:exmp.
+:p.To specify the emulated microcode nevertheless, do:
+:xmp.
+&lbrk.lan&rbrk.
+code = "stand-in"
+:exmp.
+:eol.
+:backm.
+:glossary id=gloss.
+:p.Cross-references to other words that appear in the glossary are
+placed in :hp1.italic!:ehp1.
+:gl.
+:egl.
+:index.
+:euserdoc.
