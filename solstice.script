@@ -1,9 +1,9 @@
 :userdoc.
 :prolog.
 :docprof hyphen=yes justify=yes layout=1 tipage=center.
-:docprof toc='*5' style=cemb duplex=yes ldrdots=yes.
+:docprof toc='*5' style=solstice duplex=yes ldrdots=yes.
 :title stitle='Solstice Manual'.
-:library.A Next-Generation Emulator for AS/400 and System/3x:
+:library.A Next-Generation Midrange Emulator:
 :topic.Solstice User's Manual
 :etitle.
 :docnum.5045-1030-99
@@ -20,6 +20,8 @@
 For those seeking to use the Solstice AS/400 and System/38 emulator,
 this manual is for you! This has been written with the explicit goal
 that the reader is not an AS/400 veteran, so, this will be quite suitable for the new hobbyist!
+ 
+IBM is a fully registered trademark of IBM Corp.
  
 No generative AI (ChatGPT, Gemini, Claude, etc) was used in the
 production of this book.
@@ -41,8 +43,8 @@ systems:
 :ul.
 :li.5381
 :eul.
-:li.AS/400 IPMI:
-:fn.:hp1.IPMI:ehp1. is the :hp5.CISC AS/400:ehp5. CPU that predates the
+:li.AS/400 IMPI:
+:fn.:hp1.IMPI:ehp1. is the :hp5.CISC AS/400:ehp5. CPU that predates the
 PowerPC systems!
 :efn.
 :ul.
@@ -65,7 +67,7 @@ PowerPC systems!
 :figlist.
 :tlist.
 :body.
-:h1.Building and Installing Solstice
+:h1.Installing Solstice
 :p.Beware: we will go round up all the install media later in
 :hdref refid=inst.!
 :p.This section will cover building Solstice from the source.
@@ -86,7 +88,7 @@ depending on what OS you're running
 :li.Linux, FreeBSD, OpenBSD, or Mac OS X:
 :p.Paste the following string into your terminal, and follow the simple
 installation prompts:
-:xmp.a
+:xmp.
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 :exmp.
 :p.Once done, you need to put the Rust compiler in your shell's
@@ -254,7 +256,7 @@ of the work for you. We will go with the latter for our first exercise.
 :p.However, before we can do anything, we have to acquire media!
 :h2.Gathering Install Media
 :p.First, note that the following releases are supported:
-:table cols='1i * *' id=rels.
+:table cols='1i 2i 2i' id=rels.
 :tcap.OS/400 and CPF Releases
 :thd.
 :c.Family
@@ -444,6 +446,9 @@ above instructions are mainly provided for your reference!
 logo).
 :fig width=column place=inline frame=none.
 :screen.
+ 
+ 
+ 
      AA           SSSSS              //        44        00000         00000
     AAAA        SS     SS           //        444      00     00     00     00
    AA  AA      SS                  //        4444     00       00   00       00
@@ -789,7 +794,8 @@ You will then be asked to confirm.
 :li.After confirming, the system will load its LIC and then the
 installer will start. The first screen you see will ask you to confirm
 the date and time, and optionally change the install options. We will
-want to change the install options, so enter :pk.2:epk. for the first prompt.
+want to change the install options, so enter :pk.2:epk. for the first
+prompt.
 :fig width=column place=inline frame=none.
 :screen.
                           Install the Operating System
@@ -877,7 +883,7 @@ don't restore System Information.
  
  
 :escreen.
-:figcap.OS/400 Install - installation progress screen
+:figcap.OS/400 Install - installation progress
 :efig.
 :li.When that finishes, you will see the logon screen:
 :fig width=column place=inline frame=none.
@@ -1047,7 +1053,7 @@ will see the SSP installation screen.
  
                                  5716-SSP (C) COPYRIGHT IBM CORP 1983, 1995
 :escreen.
-:figcap.SSP Install - sign-on (to the installer)
+:figcap.SSP Install - sign-on
 :efig.
 :li.Hit Enter, wait on it to generate the system, then it will start a
 disk IPL once more.
@@ -1080,7 +1086,7 @@ Contract with IBM Corp.
  
  
 :escreen.
-:figcap.SSP Install - post-install IPL choice
+:figcap.SSP Install - post-install IPL
 :efig.
 :li.Upon IPLing, SSP will be up and running.
 :fig width=column place=inline frame=none.
@@ -1142,7 +1148,7 @@ menu.
  
                                                              COPR IBM Corp. 199
 :escreen.
-:figcap.SSP Install - post-install main menu
+:figcap.SSP Install - main menu
 :efig.
 :li.Congratulations, you've installed SSP!
 :eol.
@@ -1159,7 +1165,7 @@ peripherals!
 :h3.Machine Type
 :p.You saw back in :tref refid=rels. that certain releases of the OS
 ran on different hardware (some ran on the System/38, some run on
-CISC/IPMI AS/400s, and some run on RISC/PowerPC AS/400s). Because of
+CISC/IMPI AS/400s, and some run on RISC/PowerPC AS/400s). Because of
 this, it is helpful to understand the various different machine types
 in detail that the emulator emulates.
 :ul.
@@ -1173,7 +1179,7 @@ there aren't really any other models.
 :note.When running Solstice and running your :pv.solstice init:epv.
 command, the machine type is just :pk.s38:epk.!
 :eul.
-:li.IPMI AS/400 Models
+:li.IMPI AS/400 Models
 :ul.
 :li.:hp2.9402 A02/D02/F02/F04:ehp2. -- these early CISC AS/400s came in
 beige boxes and looked somewhat like desktop computers. They had
@@ -1202,27 +1208,111 @@ could run the original RISC release of OS/400 (V3R6). These came in a
 fat black box that would sit on your desk.
 :eul.
 :eul.
-:table cols='1i 2i'.
+:note.Whereever you see it, remember that :hp2.storage:ehp2. means
+:hp2.RAM!:ehp2.
+:table cols='1i 1i 1i 1i'.
 :tcap.Solstice Model Parameter List
 :thd.
 :c.Model
-:c.Type
+:c.CPU
+:c.Feature
+:c.Storage
 :ethd.
 :row.
 :c.:pk.S38:epk.
-:c.System/38 5381
+:c.CISC
+:c.:hp1.none:ehp1.
+:c.8MB
 :row.
-:c.:pk.xxx:epk.
-:c.asdf
+:c.:pk.A02:epk.
+:c.CISC
+:c.:pk.25A0:epk.
+:c.8/12/16MB
+:row.
+:c.:pk.F02:epk.
+:c.CISC
+:c.:pk.2584:epk.
+:c.8/12/16MB
+:row.
+:c.:pk.F04:epk.
+:c.CISC
+:c.:pk.2584:epk.
+:c.8/12/16MB
+:row.
+:c.:pk.D02:epk.
+:c.CISC
+:c.:pk.2584:epk.
+:c.4/8/12/16MB
+:row.
+:c.:pk.B10:epk.
+:c.CISC
+:c.:pk.2508:epk.
+:c.4/8/12/16MB
+:row.
+:c.:pk.200:epk.
+:c.CISC
+:c.:pk.2030:epk.
+:c.8/16/24MB
+:row.
+:c.:pk.400:epk.
+:c.PowerPC
+:c.:pk.2270:epk.
+:c.64/128/256M
+:row.
+:c.:pk.150:epk.
+:c.PowerPC
+:c.:pk.2270:epk.
+:c.64/128/256/512M
+:row.
+:c.:pk.810:epk.
+:c.PowerPC
+:c.:pk.2466:epk.
+:c.64/128/256/512M
+:row.
+:c.:pk.820:epk.
+:c.PowerPC
+:c.:pk.2395:epk.
+:c.64/128/256/512M
 :etable.
+:lblbox.CISC Machine Storage Limit
+:p.Much in the same way that memory limits on most computer systems are
+usually due to hardware/engineering constraints and not actual software
+restrictions, so too are the memory limits on the CISC machines!
+:p.Solstice can emulate most CISC machines with up to :hp5.255 MB:ehp5.
+of main storage.
+:elblbox.
 :h3.Defining the Machine
+:p.Generally speaking, you will want to use the :pk.solstice init:epk.
+command to template out (i.e. automatically generate) a config file for
+Solstice, but you can just as easily write one yourself!
+:p.With that being said, doing this by hand will not create the disk
+images automatically.
+:p.Define the machine as follows:
+:xmp.
+[machine]
+model = "150"
+feature = "2270"
+main_store = 128
+environment = "hardware"
+:exmp.
+:p.The :pv.hardware:epv. parameter has two modes:
+:ol.
+:li.:pv.simulator:epv. will use fake microcode that Solstice provides
+:li.:pv.hardware:epv. will use the real microcode off the LIC install CD
+:eol.
 :h3.Defining the IOP
-:h2.Peripherals
+:p.The I/O Processor is defined as follows; there is only one available
+model to emulate, so just paste this in:
+:xmp.
+[iop]
+type = "6756"
+:exmp.
+:h2.Peripheral Configuration
 :h3.Configuring DASD Disks
 :p.You can configure Solstice to use the following DASD devices... just
 be mindful that different disks require different OS versions (and
 sometimes hardware)!
-:h4.Defining Controllers
+:h4.Defining the Controller
 :p.First, you need to define your controller. Your options are as
 follows:
 :table cols='1i 2i'.
@@ -1287,10 +1377,10 @@ limiting factor that you're most likely to run into.
 :p.To define the disks, you must define the disk controller and then
 various disks that attach to it. Do so like this:
 :xmp.
-[disk_controller]
+&lbrk.disk_controller&rbrk.
 type = "6717-050"
  
-[disk_unit.1]
+&lbrk.disk_unit.1&rbrk.
 type = "6607-050"
 image = "storage/dasd0.qcow2"
 load_source = true
@@ -1298,7 +1388,7 @@ load_source = true
 :note.Setting the :pv.load_source:epv. option to a disk that
 :hp5.doesn't:ehp5. have the LIC installed on it will result in a
 non-booting system!
-:h3.Configuring Optical Drives
+:h3.Defining Optical Drives
 :p.Amongst the PowerPC AS/400s, there is only one optical drive
 controller and one optical disc drive: the :pk.6320-002:epk.. You can
 define it like so:
@@ -1312,7 +1402,7 @@ type = "6320-002"
 :p.When present, you can swap discs out using the plugin panel (as we
 used earlier when we installed OS/400 for the first time), or later
 using the commands described in TODO.
-:h3.Configuring Tapes
+:h3.Defining Tapes
 :p.The standard AS/400 tape controller type is the :pk.63A0-001:epk.,
 and there is one associated drive: the :pk.6380-001:epk.. Define it as
 follows:
@@ -1330,7 +1420,7 @@ are not currently emulated.
 :fn.The Hercules mainframe emulator uses these tapes too.
 :efn.
 :pk..aws:epk. tapes or SIMH :pk..tap:epk. tapes.
-:h3.Configuring Twinax Devices
+:h3.Defining Twinax Devices
 :p.In the AS/400 world, the :hp2.workstation controller:ehp2. connects
 to twinax devices -- you can configure these to be terminals :hp1.or
 printers.:ehp1.
@@ -1340,14 +1430,14 @@ the :pk.266C-001:epk.. Define it as follows:
 &lbrk.workstation_controller&rbrk.
 type = "266C-001"
 :exmp.
-:p.Remember, you can restrict where these devies listen:
+:p.Remember, you can restrict where these devices listen:
 :xmp.
 &lbrk.listen&rbrk.
 addresses = &lbrk."127.0.0.1"&rbrk.
 :exmp.
 :note.The workstation controller has 8 ports (ranging 0 to 7), and each
 port can daisy-chain up to 8 devices (so, a total of 64 can be defined)!
-:h4.Configuring Terminals
+:h4.Defining Terminals
 :p.You can define a number of terminals, but be aware that :hp1.each
 terminal has its own TN5250 port!:ehp1. The effect of this is that you
 can open multiple TN5250 emulators on one port (not sure why you'd want
@@ -1410,13 +1500,13 @@ device = "3477-FC"
 port = 2325
 text_assist = true
 :exmp.
-:p.In the above example, you can see that the devie at 1.0 has :q.text
+:p.In the above example, you can see that the device at 1.0 has :q.text
 assist:eq. -- this is exclusively a feature that OfficeVision/400's
 word processor uses, but you do need a real 3477 emulator to be able to
 use that.
 :fn.Good thing :pv.em34xx:epv. exists!
 :efn.
-:h4.Configuring Printers
+:h4.Defining Printers
 :p.Printers in the AS/400 world connect via twinax. If you've worked
 with System/370 mainframe peripherals, you may be aware that there are
 a number of 3270 printers that connect to a 3274/3174; it's pretty
@@ -1454,14 +1544,14 @@ files!
 :h4.Specifying the Console
 :p.The :q.console:eq. is whatever terminal occupies position 0.0 on the
 twinax controller!
-:h3 id=netdet.Configuring Network Controllers
+:h3 id=netdet.Defining Network Controllers
 :p.We covered the basics necessary to get you running back in
 :hdref refid=net., but there's more to it. I know the previous
 explanation was rather terse and hasty, so, here it is in more detail.
 :p.First, you should be made aware that Solstice networking works
 differently on Linux/BSD than it does on Mac OS X. For once, OS X no
 longer has a BSD-style :hp1.tun/tap:ehp1. driver, but instead has a new
-(arguably better-designed and more ergonomic for the end user) system
+(arguably better-designed and more agronomic for the end user) system
 named :hp2.vmnet.:ehp2.
 :h4.Mac OS X: Shared Networking
 :p.This sets up an automatic NAT relation between the VM and your host
@@ -1595,11 +1685,122 @@ microcode:
 code = "stand-in"
 :exmp.
 :eol.
+:h1.Advanced Topics
+:p.This section describes some advanced topics with Solstice and your
+new emulated System/38 or AS/400!
+:h2.Using an IBM 5393/5394 with Solstice
+:p.In the IBM mainframe hobbyist community, it is well-known that one
+can connect an IBM 3174 terminal controller to a Hercules emulated
+mainframe via SNA to make real 3270 terminals work on an emulated
+mainframe. This is also the case for the AS/400 world! If you have real
+5250 twinax terminals and a IBM 5393 or 5394, you can use those with
+Solstice!
+:p.First, though, there are two things you need to know about these two
+boxes:
+:ul.
+:li.The IBM 5393 is an SDLC remote control unit, meaning you will need
+to employ a Cisco router and use a mechanism called DLSw to adapt
+synchronous serial to Ethernet
+:li.The IBM 5394 is the Token Ring remote control unit, but you will
+also need a Cisco router (or some other router from long ago) to bridge
+the Token Ring LAN segment to an Ethernet one.
+:note.When doing SNA communication from Ethernet to anything on Token
+Ring,
+:eul.
+:p.TODO TO BE FINISHED LATER
 :backm.
 :glossary id=gloss.
 :p.Cross-references to other words that appear in the glossary are
 placed in :hp1.italic!:ehp1.
 :gl.
+:grpsep.C
+:gt.Console
+:gd.The first :hp1.twinax:ehp1. terminal connected to the
+:hp1.workstation controller:ehp1. is the console, and it is the
+terminal that will permit you to use any of the standalone service
+tools (like DST, or the OS installer)
+:gt.CISC
+:gd.Complex Instruction Set Computing, a term for a CPU that features
+instructions that can perform operations with register-memory
+operations (or memory-memory operations), rather than just
+register-register operations (which would be :hp1.RISC):ehp1.
+:gt.CPF
+:gd.The OS that the System/38 runs
+:grpsep.D
+:gt.DASD
+:gd.Direct Access Storage Device, the term IBM uses for what everyone
+else calls a :q.hard drive:eq.
+:gt.DST
+:gd.Dedicated Service Tools, a utility you can use to initialize the
+system or start the installation of an OS
+:grpsep.I
+:gt.IMPI
+:gd.Internal Microprogrammed Interface, the instruction set
+architecture of the main processor the System/36, System/38, and CISC
+AS/400s use
+:grpsep.M
+:gt.MFIOP
+:gd.MultiFunction Input-Output Processor, the integral microcomputer
+(which runs its own microcode) to drive peripherals..
+:gt.MI
+:gd.Machine Interface, the retargetable instruction-set architecture
+that the CISC or PowerPC CPU :q.emulates:eq. on the fly; think of this
+like the assembly language that OS/400 has
+:gt.Microcode
+:gd.IBM uses :q.microcode:eq. to refer to a number of things: actual
+CPU microcode, device firmware, and real-time-operating system programs
+:grpsep.O
+:gt.OS/400
+:gd.The successor to both System/38 CPF and System/36 SSP that runs on
+the AS/400, both CISC and PowerPC
+:grpsep.P
+:gt.PowerPC
+:gd.A RISC CPU (and later instruction set architecture) derived from
+the IBM 801 that is found in the AS/400, RS/6000, pSeries, and a number
+of non-IBM platforms (Apple Macintoshes, Nintendo Gamecubes and Wiis,
+Cisco routers, and more)
+:grpsep.Q
+:gt.QIC
+:gd.Quarter-Inch Cartridge, a (cheap) tape cartridge format that uses
+quarter-inch chromium-oxide tape wound into two reels in a cartridge,
+then uses a complex rubber band scheme to move the tape past the tape
+head (with rubber bands touching the recording surface of the tape)
+:grpsep.R
+:gt.Remote Control Unit
+:gd.The IBM 5394: an SDLC-attached box that allows one to connect
+twinax devices to a distant AS/400; analogous to the IBM mainframe
+system's 3174 controller. There is also the IBM 5494: a token-ring
+attached box (that looks suspiciously like a PS/2 model 40 and features
+a 386SX CPU) that does the same thing. These devices may be used with
+Solstice.
+:gt.RISC
+:gd.Reduced Instruction Set Computing, a CPU instruction-set
+architecture that, while not necessarily having a low number of
+instructions, generally only has operations that are register-register
+(and memory can only be accessed by loading it into a register or
+storing it from a register)
+:grpsep.S
+:gt.SDLC
+:gd.Synchronous Data Link Control, :hp1.SNA's:ehp1. link-layer protocol
+when flowing over synchronous serial ports (a stand-in for Ethernet)
+:gt.SNA
+:gd.Systems Network Architecture, the mainframe networking protocol
+that the midranges support
+:gt.SLR
+:gd.Scalable Linear Recording, a successor to :hp1.QIC:ehp1.
+:gt.Storage
+:gd.What IBM calls RAM
+:gt.SSP
+:gd.System Support Program, the OS that the System/36 ran (and the
+PowerPC-based Advanced/36 also runs)
+:grpsep.T
+:gt.Twinax
+:gd.A two-prong coax-and-shield daisy-chain interface that connects
+terminals and printers to the :hp1.workstation controller:ehp1. or
+:hp1.remote control unit:ehp1.
+:grpsep.W
+:gt.Workstation Controller
+:gd.The :hp1.twinax controller:ehp1. on the AS/400s
 :egl.
 :index.
 :euserdoc.

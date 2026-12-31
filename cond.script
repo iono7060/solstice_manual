@@ -1,1 +1,3 @@
 .setdvcf usegraf on                                                             
+.setdvcf offset on                                                              
+.setdvcf doxtnd on                                                              
